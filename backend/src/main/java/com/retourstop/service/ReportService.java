@@ -20,6 +20,8 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,6 +45,17 @@ public class ReportService {
     public ReportResponse createReport(Long companyId, ReportRequest req, String companyName) {
         String phone = req.getPhone().replaceAll("\\s", "");
 
+        // reports and incident_events have a foreign key on clients.phone: the client must exist first
+        Client client = clientRepository.findByPhone(phone).orElseGet(() -> {
+            Client c = new Client();
+            c.setPhone(phone);
+            c.setName(req.getName());
+            c.setOrders(0);
+            c.setRetours(0);
+            c.setRate(BigDecimal.ZERO);
+            return clientRepository.save(c);
+        });
+
         Report report = new Report();
         report.setCompanyId(companyId);
         report.setClientPhone(phone);
@@ -61,25 +74,16 @@ public class ReportService {
         event.setEventType(report.getIncidentType());
         incidentEventRepository.save(event);
 
-        updateClientAfterReport(phone, req.getName(), req.getCity(), report.getIncidentDate(), req.getValue(), companyId);
+        updateClientAfterReport(client, req.getName(), req.getCity(), report.getIncidentDate(), companyId);
 
         activityLogService.logReport(companyId, phone);
 
         return toResponse(report);
     }
 
-    private void updateClientAfterReport(String phone, String name, String city, LocalDate incidentDate, BigDecimal value, Long companyId) {
-        Client client = clientRepository.findByPhone(phone).orElse(null);
-        String oldLevel = client != null ? client.getLevel() : "FIABLE";
-
-        if (client == null) {
-            client = new Client();
-            client.setPhone(phone);
-            client.setName(name);
-            client.setOrders(0);
-            client.setRetours(0);
-            client.setRate(BigDecimal.ZERO);
-        }
+    private void updateClientAfterReport(Client client, String name, String city, LocalDate incidentDate, Long companyId) {
+        String phone = client.getPhone();
+        String oldLevel = client.getLevel();
 
         client.setRetours(client.getRetours() + 1);
         if (name != null) client.setName(name);
@@ -121,15 +125,26 @@ public class ReportService {
         return "FIABLE";
     }
 
-    public String savePhoto(Long reportId, MultipartFile file) {
+    private static final Map<String, String> PHOTO_TYPES =
+            Map.of("image/jpeg", ".jpg", "image/png", ".png", "image/webp", ".webp");
+
+    public String savePhoto(Long reportId, Long companyId, MultipartFile file) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new RuntimeException("Signalement non trouvé"));
+        if (!report.getCompanyId().equals(companyId)) {
+            throw new RuntimeException("Accès refusé");
+        }
+        // Files are served publicly from /uploads: only images, never the client's filename
+        String ext = PHOTO_TYPES.get(file.getContentType());
+        if (ext == null) {
+            throw new RuntimeException("Format non supporté (JPEG, PNG ou WebP uniquement)");
+        }
 
         String uploadDir = "uploads/reports";
         File dir = new File(uploadDir);
         if (!dir.exists()) dir.mkdirs();
 
-        String filename = reportId + "_" + System.currentTimeMillis() + "_" + file.getOriginalFilename();
+        String filename = reportId + "_" + UUID.randomUUID() + ext;
         try {
             Files.write(Path.of(uploadDir, filename), file.getBytes());
         } catch (IOException e) {

@@ -7,9 +7,9 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
   datasource:
-    url: jdbc:mysql://localhost:3306/retourstop?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Casablanca
-    username: root
-    password: ""
+    url: ${DB_URL:jdbc:mysql://localhost:3306/retourstop?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Casablanca}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
@@ -24,7 +24,7 @@ spring:
 
 app:
   jwt:
-    secret: "4045924d756a2b4d65596a576d5a7134743777217a25432a46294a404e635266556a586e3272357538782f413f4428472b4b6250645367566b597033733676"
+    secret: ${JWT_SECRET:4045924d756a2b4d65596a576d5a7134743777217a25432a46294a404e635266556a586e3272357538782f413f4428472b4b6250645367566b597033733676}
     expiration-ms: 86400000
 
 logging:

@@ -35,8 +35,9 @@ public class ReportController {
 
     @PostMapping("/{id}/photo")
     public ResponseEntity<Map<String, String>> uploadPhoto(@PathVariable Long id,
-                                                            @RequestParam("photo") MultipartFile file) {
-        String path = reportService.savePhoto(id, file);
+                                                            @RequestParam("photo") MultipartFile file,
+                                                            Authentication auth) {
+        String path = reportService.savePhoto(id, (Long) auth.getPrincipal(), file);
         return ResponseEntity.ok(Map.of("path", path));
     }
 

@@ -56,7 +56,7 @@ public class AuthService {
 
     public AuthResponse refresh(RefreshTokenRequest req) {
         String rawToken = req.getRefreshToken();
-        if (!jwtUtil.validateToken(rawToken)) {
+        if (!jwtUtil.validateToken(rawToken, "refresh")) {
             throw new RuntimeException("Token de rafraîchissement invalide ou expiré");
         }
         Long companyId = jwtUtil.getCompanyId(rawToken);

@@ -56,10 +56,11 @@ public class JwtUtil {
         );
     }
 
-    public boolean validateToken(String token) {
+    /** Valid signature, not expired, and the "type" claim matches (access vs refresh). */
+    public boolean validateToken(String token, String expectedType) {
         try {
-            Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
-            return true;
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            return expectedType.equals(claims.get("type", String.class));
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
