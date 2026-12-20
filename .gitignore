@@ -1,6 +1,20 @@
+# Dependencies & builds
 node_modules
 dist
+backend/target/
+
+# Runtime uploads
+backend/uploads/
+uploads/
+
+# Local / OS
 .DS_Store
 *.local
-AGENTS.md
+.env
+.idea/
+.vscode/
 
+# Local tooling notes
+AGENTS.md
+CLAUDE.md
+graphify-out/
